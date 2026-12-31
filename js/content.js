@@ -13,7 +13,7 @@ const STEPS = y => [
     ['waste','What are the least valuable ways I am spending my time?','How can I prevent myself from continuing to spend time in this way?'],
     ['shifted','How have my goals or priorities shifted over the last few months?','Is there anything I am still doing that is no longer in alignment? Why?']
   ].map(([id,q,f]) => ({id,section:'Review',q,fields:[{id,q},...(f?[{id:id+'2',q:f}]:[])]})),
-  {id:'memories',section:'Memories',q:'What do you want to remember?',short:'Memories',fields:['Best surprise','Best meal','Coolest new experience','Favourite weekend','Favourite first meeting','Favourite new city','Favourite new emotion','Favourite new walk','Favourite new friend','Favourite tour','Favourite day','Most intense week','Best sex','Favourite artist','Favourite song','Favourite quote'].map((q,i)=>({id:'m'+i,q}))},
+  {id:'memories',section:'Memories',q:'What do you want to remember?',short:'Memories',fields:['Best surprise','Best meal','Coolest new experience','Favourite weekend','Favourite first meeting','Favourite new city','Favourite new emotion','Favourite new walk','Favourite new friend','Favourite tour','Favourite day','Most intense week','Favourite quiet moment','Favourite artist','Favourite song','Favourite quote'].map((q,i)=>({id:'m'+i,q}))},
   ...[
     ['miserable','What would I do this year if I wanted to make 85 year old me miserable?'],['wish','What would 85 year old me wish I did more of?'],
     ['greatday','What are the things I do to make my day go great?'],['badday','What things make my days go terribly?'],
