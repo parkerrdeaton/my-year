@@ -31,7 +31,7 @@ async function backup(){
   const name=`annual-review-${year()}.json`, text=toJSON();
   const file=new File([text],name,{type:'application/json'});
   if(CONFIG.share && navigator.canShare?.({files:[file]})){
-    try{ await navigator.share({files:[file],title:'My year in review backup'}); }
+    try{ await navigator.share({files:[file]}); }
     catch(e){ if(e.name==='AbortError' || !await save(name,text)) return; }
   } else if(!await save(name,text)) return;
   local.set(KEY('backup'),new Date().toISOString()); refresh();
