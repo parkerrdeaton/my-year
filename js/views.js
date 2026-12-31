@@ -17,7 +17,10 @@ const stat = (l,v,wide) => h('div',{class:'stat'+(wide?' wide':'')},h('span',{cl
 /* shown until the app is opened from a Home Screen icon */
 function installCard(){
   if(!CONFIG.installCard || matchMedia('(display-mode: standalone)').matches || navigator.standalone) return null;
-  return h('section',{id:'homecard',class:'card outline',style:'margin-bottom:var(--s5)'},h('h2',{},'Before you write anything'),h('p',{class:'answer'},'Add this to your Home Screen, then always open it from that icon. On iPhone: tap Page Menu, then Share, then Add to Home Screen. On Android: open the ⋮ menu, then Install and create shortcut. Your answers stay on this device only, so save a backup with the disk button at the top after you write.'));
+  const ua=navigator.userAgent, apple=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1), droid=/Android/.test(ua);
+  const ios='tap Page Menu or Share, then Add to Home Screen', andr='tap ⋮, then Install and create shortcut';
+  const how=apple?`In Safari, ${ios}.`:droid?`In Chrome, ${andr}.`:`iPhone: ${ios}. Android: ${andr}.`;
+  return h('section',{id:'homecard',class:'card outline'},h('h2',{},'Before you write'),h('p',{},'Add this to your Home Screen and always open it from that icon. '+how));
 }
 function firstOpen(){ const i=steps().findIndex(s=>!s.optional&&s.fields.some(f=>!ans(f.id).trim())); return i<0?0:i; }
 function viewHome(){
@@ -57,6 +60,8 @@ function viewHome(){
 }
 
 let listOpen=false;
+/* memories are optional, so any one of them counts */
+const isDone=s=>s.fields[s.id==='memories'?'some':'every'](f=>ans(f.id).trim());
 function viewReview(id){
   const S=steps(); let i=S.findIndex(s=>s.id===id); if(i<0) i=firstOpen();
   const s=S[i];
@@ -64,10 +69,10 @@ function viewReview(id){
   const items=[]; let last='';
   S.forEach((st,j)=>{
     if(st.section!==last){ items.push(h('h3',{},st.section)); last=st.section; }
-    const done=st.fields.every(f=>ans(f.id).trim());
+    const done=isDone(st);
     items.push(h('button',{class:done?'done':'', 'aria-current':j===i?'step':null, 'data-step':st.id, onclick:()=>go(j)}, st.short||st.q.replace(/ Write it out\.$/,'')));
   });
-  const mark = () => { const b=$(`.qlist [data-step="${s.id}"]`); if(b) b.classList.toggle('done', s.fields.every(f=>ans(f.id).trim())); };
+  const mark = () => { const b=$(`.qlist [data-step="${s.id}"]`); if(b) b.classList.toggle('done', isDone(s)); };
   const area = (f,extra) => h('textarea',{id:'f_'+f.id,class:extra,value:ans(f.id),placeholder:'Write what comes into your head…',
     oninput:e=>{setAns(f.id,{text:e.target.value});mark();},
     onkeydown:e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&i<S.length-1)go(i+1);}});
@@ -166,7 +171,7 @@ function bound(rec,prop,label,multi){
 }
 const patch=(key,p)=>put(key,{...get(key),...p},true);
 function adder(placeholder,onAdd,id){
-  const input=h('input',{type:'text',id,placeholder,'aria-label':placeholder,style:'flex:1 1 12rem;width:auto'});
+  const input=h('input',{type:'text',id,placeholder,'aria-label':placeholder,style:'flex:1 1 8rem;width:auto'});
   const add=()=>{const v=input.value.trim();if(!v)return;onAdd(v);render();document.getElementById(id)?.focus();};
   input.addEventListener('keydown',e=>{if(e.key==='Enter')add();});
   return h('div',{class:'row'},input,h('button',{onclick:add},'Add'));
@@ -174,17 +179,30 @@ function adder(placeholder,onAdd,id){
 const context=(f,label)=>ans(f).trim()?h('details',{},h('summary',{class:'small',style:'cursor:pointer;min-height:2.75rem;font-weight:600'},label),h('p',{class:'answer muted'},ans(f))):null;
 
 /* first tap asks, second tap removes */
-const removeBtn=(key,label)=>h('button',{'aria-label':'Remove '+label,onclick:e=>{const b=e.currentTarget;if(b.dataset.sure){remove(key);render();}else{b.dataset.sure=1;b.textContent='Confirm remove';b.setAttribute('aria-label','Confirm remove '+label);}}},'Remove');
+const removeBtn=(key,label)=>h('button',{'aria-label':'Remove '+label,onclick:e=>{
+  const b=e.currentTarget;
+  if(b.dataset.sure){remove(key);render();return;}
+  b.dataset.sure=1;b.textContent='Confirm remove';b.setAttribute('aria-label','Confirm remove '+label);
+  setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove';b.setAttribute('aria-label','Remove '+label);},5000);
+}},'Remove');
+/* swaps the line for a text box; an empty name changes nothing */
+const renameBtn=(key,label)=>h('button',{'aria-label':'Rename '+label,onclick:e=>{
+  const input=h('input',{type:'text',value:get(key).name,'aria-label':'New name for '+label,style:'flex:1 1 10rem;width:auto'});
+  const save_=()=>{const v=input.value.trim();if(v)patch(key,{name:v});render();};
+  input.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();save_();}if(ev.key==='Escape')render();});
+  e.currentTarget.closest('[data-item]').replaceChildren(input,h('button',{class:'primary',onclick:save_},'Save'),h('button',{onclick:()=>render()},'Cancel'));
+  input.focus();
+}},'Rename');
 
 function viewPlan(){
   const G=goals(), H=habits(), T=talks(), y=P(year()), meta=get(k('plan'))||{};
   const flags=[!!meta.reread, G.length>0, G.length>0&&G.every(g=>g.done), H.length>0, T.length>0&&T.every(t=>t.done), !!meta.scheduled];
   const names=['Read it all back','Pick about two goals','Take one small action on each','Set your habits','Have the conversations','Book your check-ins'];
-  const overview=h('div',{class:'grid',style:'margin-bottom:var(--s6)'},names.map((n,j)=>h('button',{class:'card c4 '+(flags[j]?'inv':'outline'),style:'align-items:flex-start;text-align:left;border-radius:var(--r3);min-height:8rem;justify-content:space-between',onclick:()=>document.getElementById('p'+(j+1)).scrollIntoView({behavior:'smooth'})},h('span',{},`(0${j+1})${flags[j]?'  ✓ done':''}`),h('span',{style:'font-size:var(--t-lg);line-height:1.3'},n))));
+  const overview=h('div',{class:'grid',style:'margin-bottom:var(--s6)'},names.map((n,j)=>h('button',{class:'card c4 '+(flags[j]?'inv':'outline'),style:'align-items:flex-start;text-align:left;border-radius:var(--r3);min-height:6rem;justify-content:space-between',onclick:()=>document.getElementById('p'+(j+1)).scrollIntoView({behavior:'smooth'})},h('span',{},`(0${j+1})${flags[j]?'  ✓ done':''}`),h('span',{style:'font-size:var(--t-lg);line-height:1.3'},n))));
   const sec=(n,...c)=>h('section',{class:'card c12',id:'p'+n,style:'scroll-margin-top:var(--s4)'},h('h2',{},`${n}. ${names[n-1]}`),...c);
   const check=(label,val,fn)=>h('label',{class:'check'},h('input',{type:'checkbox',checked:val,onchange:e=>{fn(e.target.checked);render();}}),label);
   const goalCards=G.map(g=>h('div',{class:'card outline'},
-    h('div',{class:'top'},h('h3',{},g.name),h('button',{onclick:e=>{const b=e.currentTarget;if(b.dataset.sure){remove(g.key);render();}else{b.dataset.sure=1;b.textContent='Confirm remove';}}},'Remove')),
+    h('div',{class:'row','data-item':true,style:'justify-content:space-between'},h('h3',{},g.name),h('div',{class:'row'},renameBtn(g.key,g.name),removeBtn(g.key,g.name))),
     bound(g,'why','Why this one matters'),
     bound(g,'subtract','What I will subtract to make room'),
     h('div',{class:'mem'},[1,2,3,4].map(q=>bound(g,'q'+q,`Q${q} ${y} milestone`)))));
@@ -198,9 +216,9 @@ function viewPlan(){
         goalCards, G.length<3?adder('Name a goal',v=>put(k('g_'+uid()),{name:v},true),'newGoal'):h('p',{class:'muted'},'Three goals is the limit. Remove one to add another.')),
       sec(3,h('p',{class:'answer muted'},'Move each goal from “going to” to “doing” while you are still here.'),G.length?actions:h('p',{class:'muted'},'Add a goal in step 2 first.')),
       sec(4,h('p',{class:'answer muted'},'Track them on the Check-ins tab. A missed day is fine. Just aim never to miss two in a row.'),context('habits','Your habits answer'),context('system','The system that already worked'),
-        H.map(x=>h('div',{class:'row',style:'justify-content:space-between'},h('span',{},h('b',{},x.type==='stop'?'Stop: ':'Start: '),x.name),removeBtn(x.key,'habit '+x.name))),
+        H.map(x=>h('div',{class:'row','data-item':true,style:'justify-content:space-between'},h('span',{},h('b',{},x.type==='stop'?'Stop: ':'Start: '),x.name),h('div',{class:'row'},renameBtn(x.key,'habit '+x.name),removeBtn(x.key,'habit '+x.name)))),
         adder('A habit to start',addHabit('start'),'newStart'),adder('A habit to stop',addHabit('stop'),'newStop')),
-      sec(5,context('talks','Your conversations answer'),T.map(t=>h('div',{class:'row',style:'justify-content:space-between'},check(t.name,t.done,v=>patch(t.key,{done:v})),removeBtn(t.key,t.name))),adder('Who, and about what',v=>put(k('t_'+uid()),{name:v,done:false},true),'newTalk')),
+      sec(5,context('talks','Your conversations answer'),T.map(t=>h('div',{class:'row','data-item':true,style:'justify-content:space-between'},check(t.name,t.done,v=>patch(t.key,{done:v})),h('div',{class:'row'},renameBtn(t.key,t.name),removeBtn(t.key,t.name)))),adder('Who, and about what',v=>put(k('t_'+uid()),{name:v,done:false},true),'newTalk')),
       sec(6,h('p',{class:'answer muted'},`Monthly: rate each life area. Quarterly (April, July, October): keep, change or drop each goal. Late December: do this review again.`),
         h('div',{class:'row'},
           h('a',{class:'btn',target:'_blank',rel:'noopener',href:gcal('Monthly check-in',`${y}0201`,'RRULE:FREQ=MONTHLY;COUNT=11')},'Add monthly to Google Calendar'),

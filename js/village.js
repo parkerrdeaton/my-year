@@ -80,11 +80,19 @@ function newYearCard(){
     h('button',{class:'primary',style:'align-self:flex-start',onclick:()=>{put('settings',{...(get('settings')||{}),year:next},true);render();}},`Start ${next}`));
 }
 
+/* a nudge when there is real writing that no backup covers, at most once a week */
+function backupCard(){
+  const last=local.get(KEY('backup')), written=Object.entries(docs).filter(([id,d])=>/^y\d{4}_a_/.test(id)&&d.text);
+  if(written.length<5) return null;
+  if(last && (Date.now()-new Date(last)<7*864e5 || !written.some(([,d])=>d.updatedAt>last))) return null;
+  return h('section',{id:'backupcard',class:'card'},h('h2',{},'Keep your answers safe'),h('p',{},last?'You have written more since your last backup.':'They live only on this phone. Save a backup copy.'),
+    h('button',{style:'align-self:flex-start',onclick:async()=>{await backup();render();}},'Save a copy'));
+}
+
 SKIN.home = () => {
   const p=progress(), y=year(), t=land(), goalCount=goals().length, next=upcoming()[0];
   const leaves=h('div',{class:'leaves','aria-hidden':'true'});
   for(let i=0;i<p.total;i++) leaves.append(frag(leaf(i<p.done,2.5)));
-  const review=steps().filter(s=>s.section==='Review').flatMap(s=>s.fields);
   const tile=(id,name,sub,href)=>h('a',{class:'card',href},h('span',{class:'chip'},frag(PIX[id])),h('span',{},h('h3',{},name),h('span',{class:'small'},sub)));
   const nextHref = p.done<p.total ? '#review/'+steps()[firstOpen()].id : goalCount ? '#checkins' : '#plan';
   const nextText = p.done<p.total ? (p.done?'Continue your review':'Start your review') : goalCount ? 'Open your check-ins' : 'Choose your goals';
@@ -92,13 +100,14 @@ SKIN.home = () => {
     h('div',{class:'title'},h('h1',{},greeting()+'!'),h('p',{},t.line.endsWith('.')?t.line:`${t.line} ${P(y)}.`)),
     installCard(),
     newYearCard(),
+    backupCard(),
+    h('a',{class:'btn primary',href:nextHref},nextText),
     h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',{},'Leaves gathered'),h('b',{},`${p.done} / ${p.total}`)),leaves),
     h('div',{class:'tiles'},
-      tile('review','Review',`${review.filter(f=>ans(f.id).trim()).length} of ${review.length}`,'#review/'+steps()[firstOpen()].id),
+      tile('review','Review',`${p.done} of ${p.total}`,'#review/'+steps()[firstOpen()].id),
       tile('blueprint','Blueprint','Answers','#blueprint'),
       tile('plan','Plan',`${goalCount} ${goalCount===1?'goal':'goals'}`,'#plan'),
       tile('checkins','Check-ins',next?next.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'Up to date','#checkins')),
-    h('a',{class:'btn primary',href:nextHref},nextText),
     h('section',{class:'card inv'},h('h2',{},'How to use this'),
       h('p',{class:'answer'},'There is no doing this right. Write what comes into your head. This is time for you, so give it a few unhurried sittings. Your place is saved.'),
       h('p',{class:'answer'},'Then read it back in your Blueprint, pick about two goals in Plan, and take one small action on each the same day. Come back monthly and quarterly so the answers don’t get forgotten.'),

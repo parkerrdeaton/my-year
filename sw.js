@@ -13,14 +13,11 @@ self.addEventListener('fetch',e=>{
   if(req.method!=='GET'||!req.url.startsWith(self.registration.scope)) return;
   e.respondWith((async()=>{
     const cache=await caches.open(CACHE);
-    try{
-      const res=await fetch(req.url,{cache:'no-cache'});
-      if(res.ok) await cache.put(req.url,res.clone());
-      return res;
-    }catch(err){
-      const saved=await cache.match(req.url,{ignoreSearch:true});
-      if(saved) return saved;
-      throw err;
-    }
+    const saved=await cache.match(req.url,{ignoreSearch:true});
+    const live=fetch(req.url,{cache:'no-cache'}).then(async res=>{ if(res.ok) await cache.put(req.url,res.clone()); return res; });
+    if(!saved) return live;
+    /* weak signal: show the saved copy after 4 seconds; the download still finishes for next time */
+    e.waitUntil(live.catch(()=>{}));
+    return Promise.race([live.then(r=>r.ok?r:saved).catch(()=>saved), new Promise(done=>setTimeout(()=>done(saved),4000))]);
   })());
 });

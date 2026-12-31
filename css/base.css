@@ -142,3 +142,9 @@ html{-webkit-text-size-adjust:100%}
 @media(max-width:25rem){.card{padding:var(--s4) var(--s3)}.days{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}}
 input[type=text],select,textarea{min-width:0;max-width:100%}
 fieldset,.stack>*,.card>*{min-width:0}
+/* long names wrap instead of pushing the page sideways */
+[data-item]>*{min-width:0}
+[data-item] h3,[data-item] span,[data-item] label,.card>h3,.row>b,.row>span{min-width:0;overflow-wrap:anywhere}
+/* narrow phones: let the habit days use the card's side padding, for bigger tap targets */
+@media(max-width:25rem){.days{margin:0 calc(-1 * var(--s2))}
+  .fmt b{flex:1 0 100%}}

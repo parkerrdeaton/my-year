@@ -105,6 +105,8 @@ body[data-view="review"] main>.scene,body[data-view="done"] main>.scene{margin-t
 
 /* very narrow phones: keep "Check-ins" on one line */
 nav a span{white-space:nowrap}
-@media(max-width:22rem){nav a{font-size:.6875rem}}
+@media(max-width:22rem){nav a span{font-family:var(--body);font-weight:700;letter-spacing:-.01em}}
 /* leave room for the scenery under the question list on computers */
 @media(min-width:56.5rem){body[data-view="review"] .qlist{max-height:calc(100vh - 17rem)}}
+/* narrow phones: smaller headings, and the sun or moon sits below the header buttons */
+@media(max-width:25rem){h1,.stage h1{font-size:var(--t-2xl)}.scene.home .orb{top:84px}.scene.home .orb.set{top:auto}}

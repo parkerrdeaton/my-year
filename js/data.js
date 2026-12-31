@@ -18,6 +18,7 @@ function toMarkdown(){
   if(d.goals.length){out+=`\n## ${d.planYear} goals\n`;for(const g of d.goals){out+=`\n### ${g.name}\n`;for(const [l,p] of [['Why','why'],['Subtract','subtract'],['Next action','action'],['Q1','q1'],['Q2','q2'],['Q3','q3'],['Q4','q4']])if(g[p])out+=`- ${l}: ${g[p]}\n`;}}
   if(d.habits.length){out+='\n## Habits\n';for(const x of d.habits)out+=`- ${x.type}: ${x.name}\n`;}
   if(d.conversations.length){out+='\n## Conversations\n';for(const t of d.conversations)out+=`- [${t.done?'x':' '}] ${t.name}\n`;}
+  if(d.checkins.length){const w={g:'Green',y:'Yellow',r:'Red'};out+='\n## Check-ins\n';for(const c of d.checkins){out+=`\n### ${c.month}\n`;for(const [area,v] of Object.entries(c.areas||{}))out+=`- ${area}: ${w[v]||v}\n`;if(c.note)out+=`- Note: ${c.note}\n`;}}
   return out;
 }
 function toCSV(){
@@ -42,16 +43,17 @@ function importJSON(text){
   const pre=`y${d.year}_`, ok=s=>typeof s==='string'&&/^[\w-]{1,60}$/.test(s);
   put('settings',{...(get('settings')||{}),year:d.year},true);
   let n=0;
-  for(const a of d.answers) if(ok(a.id)&&a.answer&&!get(pre+'a_'+a.id)?.text){put(pre+'a_'+a.id,{text:String(a.answer),pinned:!!a.pinned},true);n++;}
-  for(const [arr,p] of [[d.goals,'g_'],[d.habits,'h_'],[d.conversations,'t_']]) for(const x of arr||[]) if(ok(x.id)&&!get(pre+x.id)){const {id,...rest}=x;put(pre+id,rest,true);n++;}
-  for(const c of d.checkins||[]) if(ok(c.month)&&!get(pre+'c_'+c.month)){put(pre+'c_'+c.month,c,true);n++;}
+  for(const a of d.answers) if(a&&ok(a.id)&&a.answer&&!get(pre+'a_'+a.id)?.text){put(pre+'a_'+a.id,{text:String(a.answer),pinned:!!a.pinned},true);n++;}
+  for(const [arr,p] of [[d.goals,'g_'],[d.habits,'h_'],[d.conversations,'t_']]) for(const x of Array.isArray(arr)?arr:[]) if(x&&ok(x.id)&&!get(pre+x.id)){const {id,...rest}=x;put(pre+id,rest,true);n++;}
+  for(const c of Array.isArray(d.checkins)?d.checkins:[]) if(c&&ok(c.month)&&!get(pre+'c_'+c.month)){put(pre+'c_'+c.month,c,true);n++;}
   for(const f of ['reread','scheduled']) if(d.plan?.[f]===true&&!get(pre+'plan')?.[f]){put(pre+'plan',{...(get(pre+'plan')||{}),[f]:true},true);n++;}
   toast(`Imported ${n} items. Existing entries were kept.`); render();
 }
+const yearChoices=()=>[...new Set([defaultYear()-1,defaultYear(),defaultYear()+1,year(),...Object.keys(docs).map(id=>+(/^y(\d{4})_/.exec(id)||[])[1]).filter(Boolean)])].sort();
 let installState='unavailable';
 function viewData(){
   const theme=local.get(KEY('theme'))||'auto', y=year();
-  const fmt=(name,fn,ext)=>h('div',{class:'row'},h('b',{style:'min-width:6rem'},name),h('button',{onclick:()=>copy(fn())},'Copy'),downloads?h('button',{class:'primary',onclick:()=>save(`annual-review-${y}.${ext}`,fn())},'Download .'+ext):null);
+  const fmt=(name,fn,ext)=>h('div',{class:'row fmt'},h('b',{style:'min-width:6rem'},name),h('button',{onclick:()=>copy(fn())},'Copy'),downloads?h('button',{class:'primary',onclick:()=>save(`annual-review-${y}.${ext}`,fn())},'Download .'+ext):null);
   const last=local.get(KEY('backup'));
   return [h('div',{class:'title'},h('h1',{},'Data and display'),h('p',{},syncNote+'. Export a backup after a big writing session.')),
     h('div',{class:'grid'},
@@ -60,7 +62,7 @@ function viewData(){
       h('section',{class:'card c6'},h('h2',{},'Import'),h('label',{for:'imp'},'Restore from a JSON export'),h('input',{type:'file',id:'imp',accept:'.json,application/json',onchange:async e=>{const f=e.target.files[0];if(f)importJSON(await f.text());}}),h('p',{class:'muted small'},'Fills in what is missing and never overwrites what you have.')),
       h('section',{class:'card c6'},h('h2',{},'Appearance'),h('p',{class:'muted small'},'Auto uses this device’s clock: dawn 5 to 8 am, day 8 am to 5 pm, dusk 5 to 8 pm, night after that.'),
         h('div',{class:'row',role:'group','aria-label':'Theme'},['auto','dawn','day','dusk','night'].map(t=>h('button',{'aria-pressed':String(theme===t),onclick:()=>{local.set(KEY('theme'),t);applyTheme();render();}},t[0].toUpperCase()+t.slice(1))))),
-      h('section',{class:'card c6'},h('h2',{},'Review year'),h('label',{for:'yr'},'Which year are you reviewing?'),h('select',{id:'yr',onchange:e=>{put('settings',{...(get('settings')||{}),year:+e.target.value},true);render();}},[defaultYear()-1,defaultYear(),defaultYear()+1,defaultYear()+2].map(v=>{const o=h('option',{value:v},String(v));o.selected=v===y;return o;})),h('p',{class:'muted small'},'Each year is kept separately.')),
+      h('section',{class:'card c6'},h('h2',{},'Review year'),h('label',{for:'yr'},'Which year are you reviewing?'),h('select',{id:'yr',onchange:e=>{put('settings',{...(get('settings')||{}),year:+e.target.value},true);render();}},yearChoices().map(v=>{const o=h('option',{value:v},String(v));o.selected=v===y;return o;})),h('p',{class:'muted small'},'Each year is kept separately.')),
       installState==='available'?h('section',{class:'card c12'},h('h2',{},'Desktop app'),h('p',{},'Give this its own window and Dock icon.'),h('div',{class:'row'},h('button',{class:'primary',onclick:async()=>{await desktop.install.request();installState=await desktop.install.state();render();}},'Install as app'))):null)];
 }
 
