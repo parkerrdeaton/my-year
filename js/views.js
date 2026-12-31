@@ -17,7 +17,7 @@ const stat = (l,v,wide) => h('div',{class:'stat'+(wide?' wide':'')},h('span',{cl
 /* shown until the app is opened from a Home Screen icon */
 function installCard(){
   if(!CONFIG.installCard || matchMedia('(display-mode: standalone)').matches || navigator.standalone) return null;
-  return h('section',{id:'homecard',class:'card outline',style:'margin-bottom:var(--s5)'},h('h2',{},'Before you write anything'),h('p',{class:'answer'},'Add this to your Home Screen, then always open it from that icon. On iPhone: tap Share, then Add to Home Screen. Your answers stay on this device only, so save a backup from the Data button after you write.'));
+  return h('section',{id:'homecard',class:'card outline',style:'margin-bottom:var(--s5)'},h('h2',{},'Before you write anything'),h('p',{class:'answer'},'Add this to your Home Screen, then always open it from that icon. On iPhone: tap Page Menu, then Share, then Add to Home Screen. On Android: open the ⋮ menu, then Install and create shortcut. Your answers stay on this device only, so save a backup with the disk button at the top after you write.'));
 }
 function firstOpen(){ const i=steps().findIndex(s=>!s.optional&&s.fields.some(f=>!ans(f.id).trim())); return i<0?0:i; }
 function viewHome(){
@@ -89,7 +89,7 @@ function viewReview(id){
         h('div',{class:'row'},
           h('button',{disabled:i===0,onclick:()=>go(i-1)},'Back'),
           i<S.length-1?h('button',{class:'primary',onclick:()=>go(i+1)},'Next question'):h('a',{class:'btn primary',href:'#done'},'Finish review'))),
-      h('p',{class:'status'},'Skipping is fine. ⌘ or Ctrl + Enter moves on.')))];
+      h('p',{class:'status'},'Skipping is fine.'+(matchMedia('(pointer:fine)').matches?' ⌘ or Ctrl + Enter moves on.':''))))];
 }
 
 const stepOf = f => steps().find(s=>s.fields.some(x=>x.id===f));
@@ -100,7 +100,7 @@ function quote(f,label,cls){
 /* "Every answer": sections fold open, one answer shows at a time, search looks everywhere.
    These three variables remember what is open while the screen redraws. */
 let query='', openSection=null, openAnswer=null;
-const SECTIONS=['Review','Memories','Plan','Final thoughts'];
+const SECTIONS=['Review','Memories','Plan','Final thoughts','Notes'];
 function everyAnswer(){
   const list=h('div',{class:'folds'});
   const questions=name=>steps().filter(s=>s.section===name).flatMap(s=>s.fields);
@@ -136,7 +136,7 @@ function pinBtn(f){
 function viewBlueprint(){
   const pq=(f,label,cls)=>{const el=quote(f,label,cls); if(ans(f).trim()) el.append(pinBtn(f)); return el;};
   const tile=(cls,title,first,...parts)=>h('section',{class:'card '+cls},h('div',{class:'top'},h('h2',{},title),arrow('#review/'+stepOf(first).id,'Edit '+title)),...parts);
-  const pins=required().filter(f=>pinned(f.id)&&ans(f.id).trim());
+  const pins=steps().flatMap(s=>s.fields).filter(f=>pinned(f.id)&&ans(f.id).trim());
   const mems=steps().find(s=>s.id==='memories').fields.filter(f=>ans(f.id).trim());
   return [h('div',{class:'title'},h('h1',{},'Blueprint'),h('p',{},`The parts of your review worth rereading during ${P(year())}.`)),
     h('div',{class:'grid'},
@@ -145,15 +145,16 @@ function viewBlueprint(){
       tile('c4','Who to become','become',pq('become')),
       tile('outline c6','Advice to myself','advice',pq('advice',null,'answer big')),
       tile('c6','Habits to start and stop','habits',pq('habits'),pq('system','What already worked')),
-      tile('c4','More of','more',pq('more'),pq('wish','85 year old me wishes for')),
+      tile('c4','More of','more',pq('more'),pq('wish','85-year-old me wishes for')),
       tile('c4','Less of','less',pq('less'),pq('waste2','How to prevent it')),
-      tile('outline c4','Do not do this','miserable',pq('miserable','What would make 85 year old me miserable')),
+      tile('outline c4','Do not do this','miserable',pq('miserable','What would make 85-year-old me miserable')),
       tile('c6','A great day','greatday',pq('greatday','Makes it great'),pq('badday','Ruins it')),
       tile('c6 notch','Ideal normal day','ideal',pq('ideal')),
       tile('c4','Real productivity','realprod',pq('realprod','Counts more than I think'),pq('fakeprod','Only looks productive')),
       tile('c4','Lessons','lessons',pq('lessons')),
       tile('c4','My people','people',pq('people'),pq('people2','See them more by')),
       mems.length?h('section',{class:'card inv c12'},h('h2',{},`Memories of ${year()}`),h('div',{class:'mem'},mems.map(f=>h('div',{},h('p',{class:'label'},f.q),h('p',{class:'answer'},ans(f.id)))))):null,
+      ans('notes').trim()?tile('c12','Notes','notes',pq('notes')):null,
       everyAnswer())];
 }
 
@@ -171,6 +172,9 @@ function adder(placeholder,onAdd,id){
   return h('div',{class:'row'},input,h('button',{onclick:add},'Add'));
 }
 const context=(f,label)=>ans(f).trim()?h('details',{},h('summary',{class:'small',style:'cursor:pointer;min-height:2.75rem;font-weight:600'},label),h('p',{class:'answer muted'},ans(f))):null;
+
+/* first tap asks, second tap removes */
+const removeBtn=(key,label)=>h('button',{'aria-label':'Remove '+label,onclick:e=>{const b=e.currentTarget;if(b.dataset.sure){remove(key);render();}else{b.dataset.sure=1;b.textContent='Confirm remove';b.setAttribute('aria-label','Confirm remove '+label);}}},'Remove');
 
 function viewPlan(){
   const G=goals(), H=habits(), T=talks(), y=P(year()), meta=get(k('plan'))||{};
@@ -190,13 +194,13 @@ function viewPlan(){
     h('div',{class:'grid'},
       sec(1,h('p',{class:'answer'},'Open the Blueprint and read the whole thing once. Pin anything that surprises you or keeps repeating.'),h('div',{class:'row'},h('a',{class:'btn',href:'#blueprint'},'Open Blueprint')),check('I have read it back',meta.reread,v=>put(k('plan'),{...meta,reread:v},true))),
       sec(2,h('p',{class:'answer muted'},'Focus is a gift to yourself. List what you want, then narrow it to the one or two goals that matter most. There is room for three at most.'),
-        context('success',`Your success answer for ${y}`),context('unfinished','What you didn’t finish'),context('wish','What 85 year old you wishes for'),
+        context('success',`Your success answer for ${y}`),context('unfinished','What you didn’t finish'),context('wish','What 85-year-old you wishes for'),
         goalCards, G.length<3?adder('Name a goal',v=>put(k('g_'+uid()),{name:v},true),'newGoal'):h('p',{class:'muted'},'Three goals is the limit. Remove one to add another.')),
       sec(3,h('p',{class:'answer muted'},'Move each goal from “going to” to “doing” while you are still here.'),G.length?actions:h('p',{class:'muted'},'Add a goal in step 2 first.')),
       sec(4,h('p',{class:'answer muted'},'Track them on the Check-ins tab. A missed day is fine. Just aim never to miss two in a row.'),context('habits','Your habits answer'),context('system','The system that already worked'),
-        H.map(x=>h('div',{class:'row',style:'justify-content:space-between'},h('span',{},h('b',{},x.type==='stop'?'Stop: ':'Start: '),x.name),h('button',{onclick:()=>{remove(x.key);render();},'aria-label':'Remove habit '+x.name},'Remove'))),
+        H.map(x=>h('div',{class:'row',style:'justify-content:space-between'},h('span',{},h('b',{},x.type==='stop'?'Stop: ':'Start: '),x.name),removeBtn(x.key,'habit '+x.name))),
         adder('A habit to start',addHabit('start'),'newStart'),adder('A habit to stop',addHabit('stop'),'newStop')),
-      sec(5,context('talks','Your conversations answer'),T.map(t=>h('div',{class:'row',style:'justify-content:space-between'},check(t.name,t.done,v=>patch(t.key,{done:v})),h('button',{'aria-label':'Remove '+t.name,onclick:()=>{remove(t.key);render();}},'Remove'))),adder('Who, and about what',v=>put(k('t_'+uid()),{name:v,done:false},true),'newTalk')),
+      sec(5,context('talks','Your conversations answer'),T.map(t=>h('div',{class:'row',style:'justify-content:space-between'},check(t.name,t.done,v=>patch(t.key,{done:v})),removeBtn(t.key,t.name))),adder('Who, and about what',v=>put(k('t_'+uid()),{name:v,done:false},true),'newTalk')),
       sec(6,h('p',{class:'answer muted'},`Monthly: rate each life area. Quarterly (April, July, October): keep, change or drop each goal. Late December: do this review again.`),
         h('div',{class:'row'},
           h('a',{class:'btn',target:'_blank',rel:'noopener',href:gcal('Monthly check-in',`${y}0201`,'RRULE:FREQ=MONTHLY;COUNT=11')},'Add monthly to Google Calendar'),

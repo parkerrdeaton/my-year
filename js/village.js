@@ -72,6 +72,14 @@ SKIN.setup = () => { const a=$('.tools a'); a.textContent=''; a.setAttribute('ar
 SKIN.titleIcon = () => frag(leaf(true,4)).firstChild;
 SKIN.afterRender = view => { if(view==='review'||view==='done') $('#main').append(scenery('foot')); };
 
+/* from October, offer the new review if she is still on last year's */
+function newYearCard(){
+  const next=defaultYear();
+  if(next<=year()) return null;
+  return h('section',{class:'card'},h('h2',{},`Ready for your ${next} review?`),h('p',{},`Your ${year()} answers are kept. You can switch back with the disk button.`),
+    h('button',{class:'primary',style:'align-self:flex-start',onclick:()=>{put('settings',{...(get('settings')||{}),year:next},true);render();}},`Start ${next}`));
+}
+
 SKIN.home = () => {
   const p=progress(), y=year(), t=land(), goalCount=goals().length, next=upcoming()[0];
   const leaves=h('div',{class:'leaves','aria-hidden':'true'});
@@ -81,8 +89,9 @@ SKIN.home = () => {
   const nextHref = p.done<p.total ? '#review/'+steps()[firstOpen()].id : goalCount ? '#checkins' : '#plan';
   const nextText = p.done<p.total ? (p.done?'Continue your review':'Start your review') : goalCount ? 'Open your check-ins' : 'Choose your goals';
   return [scenery('home'), h('div',{class:'village'},
-    h('div',{class:'title'},h('h1',{},t.hello),h('p',{},t.line.endsWith('.')?t.line:`${t.line} ${P(y)}.`)),
+    h('div',{class:'title'},h('h1',{},greeting()+'!'),h('p',{},t.line.endsWith('.')?t.line:`${t.line} ${P(y)}.`)),
     installCard(),
+    newYearCard(),
     h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',{},'Leaves gathered'),h('b',{},`${p.done} / ${p.total}`)),leaves),
     h('div',{class:'tiles'},
       tile('review','Review',`${review.filter(f=>ans(f.id).trim()).length} of ${review.length}`,'#review/'+steps()[firstOpen()].id),
@@ -95,3 +104,6 @@ SKIN.home = () => {
       h('p',{class:'answer'},'Then read it back in your Blueprint, pick about two goals in Plan, and take one small action on each the same day. Come back monthly and quarterly so the answers don’t get forgotten.'),
       h('p',{class:'small'},'Small, steady steps turn a good intention into a different year.')))];
 };
+
+/* keeps a copy of the app on the phone, so it opens without internet */
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});

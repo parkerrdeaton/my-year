@@ -51,7 +51,7 @@ The scenery changes with the time of day, from dawn to night. 🌅 ☀️ 🌆 �
 
 > [!WARNING]
 > Deleting the app or clearing website data can erase your answers.
-> Tap **Back up** now and then, and keep the copy somewhere safe.
+> Tap the disk button, then **Save a copy**, now and then, and keep the copy somewhere safe.
 
 ## 💾 Keeping a copy
 
@@ -79,6 +79,7 @@ Plain HTML, CSS and JavaScript, with no framework and nothing to install.
 | `js/` | Questions, screens, saving and the tour |
 | `fonts/` | Pixelify Sans and Nunito |
 | `manifest.webmanifest` | Name and icon for the Home Screen |
+| `sw.js` | Lets the app open without internet |
 
 </details>
 

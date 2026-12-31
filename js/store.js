@@ -39,7 +39,7 @@ function put(id, data, now){
   const ok = local.set(KEY('docs'), docs);
   if (!col) {
     if (ok) status('Saved on this device');
-    else { status('Not saved! Back up now'); toast('This device could not save. Open Data and save a copy before closing.'); }
+    else { status('Not saved! Back up now'); toast('This device could not save. Save a backup copy before closing.'); }
     return;
   }
   dirty.add(id); status('Saving…');

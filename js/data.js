@@ -45,6 +45,7 @@ function importJSON(text){
   for(const a of d.answers) if(ok(a.id)&&a.answer&&!get(pre+'a_'+a.id)?.text){put(pre+'a_'+a.id,{text:String(a.answer),pinned:!!a.pinned},true);n++;}
   for(const [arr,p] of [[d.goals,'g_'],[d.habits,'h_'],[d.conversations,'t_']]) for(const x of arr||[]) if(ok(x.id)&&!get(pre+x.id)){const {id,...rest}=x;put(pre+id,rest,true);n++;}
   for(const c of d.checkins||[]) if(ok(c.month)&&!get(pre+'c_'+c.month)){put(pre+'c_'+c.month,c,true);n++;}
+  for(const f of ['reread','scheduled']) if(d.plan?.[f]===true&&!get(pre+'plan')?.[f]){put(pre+'plan',{...(get(pre+'plan')||{}),[f]:true},true);n++;}
   toast(`Imported ${n} items. Existing entries were kept.`); render();
 }
 let installState='unavailable';
@@ -55,7 +56,7 @@ function viewData(){
   return [h('div',{class:'title'},h('h1',{},'Data and display'),h('p',{},syncNote+'. Export a backup after a big writing session.')),
     h('div',{class:'grid'},
       h('section',{class:'card c12'},h('h2',{},'Back up'),h('p',{},last?`Last copy made ${nice(new Date(last))}.`:'You have not saved a copy yet.'),h('div',{class:'row'},h('button',{class:'primary',onclick:backup},'Save a copy'))),
-      h('section',{class:'card c6'},h('h2',{},'Export'),h('p',{class:'muted small'},'JSON for another app or database. Markdown for a notes app. CSV for a spreadsheet (answers only).'),fmt('JSON',toJSON,'json'),fmt('Markdown',toMarkdown,'md'),fmt('CSV',toCSV,'csv'),h('textarea',{id:'copybox',hidden:true,readonly:true,'aria-label':'Text to copy'})),
+      h('section',{class:'card c6'},h('h2',{},'Export'),h('p',{class:'muted small'},'JSON is your backup file, used to restore. Markdown is for a notes app. CSV is for a spreadsheet (answers only).'),fmt('JSON',toJSON,'json'),fmt('Markdown',toMarkdown,'md'),fmt('CSV',toCSV,'csv'),h('textarea',{id:'copybox',hidden:true,readonly:true,'aria-label':'Text to copy'})),
       h('section',{class:'card c6'},h('h2',{},'Import'),h('label',{for:'imp'},'Restore from a JSON export'),h('input',{type:'file',id:'imp',accept:'.json,application/json',onchange:async e=>{const f=e.target.files[0];if(f)importJSON(await f.text());}}),h('p',{class:'muted small'},'Fills in what is missing and never overwrites what you have.')),
       h('section',{class:'card c6'},h('h2',{},'Appearance'),h('p',{class:'muted small'},'Auto uses this device’s clock: dawn 5 to 8 am, day 8 am to 5 pm, dusk 5 to 8 pm, night after that.'),
         h('div',{class:'row',role:'group','aria-label':'Theme'},['auto','dawn','day','dusk','night'].map(t=>h('button',{'aria-pressed':String(theme===t),onclick:()=>{local.set(KEY('theme'),t);applyTheme();render();}},t[0].toUpperCase()+t.slice(1))))),
