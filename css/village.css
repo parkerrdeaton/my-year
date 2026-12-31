@@ -1,0 +1,110 @@
+/* village.css: the "Village Morning" look. Loaded after base.css, so these rules win. */
+
+/* fonts live in /fonts, so nothing is fetched from another website */
+@font-face{font-family:Px;font-weight:400;font-display:swap;src:url(../fonts/pixelify-sans-400.woff2) format("woff2")}
+@font-face{font-family:Px;font-weight:600;font-display:swap;src:url(../fonts/pixelify-sans-600.woff2) format("woff2")}
+@font-face{font-family:Px;font-weight:700;font-display:swap;src:url(../fonts/pixelify-sans-700.woff2) format("woff2")}
+/* digits borrow the body font: the pixel "2" looks like an "8" */
+@font-face{font-family:Px;font-weight:400 700;src:url(../fonts/nunito-700.woff2) format("woff2");unicode-range:U+30-39}
+@font-face{font-family:Nu;font-weight:400;font-display:swap;src:url(../fonts/nunito-400.woff2) format("woff2")}
+@font-face{font-family:Nu;font-weight:600;font-display:swap;src:url(../fonts/nunito-600.woff2) format("woff2")}
+@font-face{font-family:Nu;font-weight:700;font-display:swap;src:url(../fonts/nunito-700.woff2) format("woff2")}
+
+/* one set of colours per time of day */
+:root{--display:Px,monospace;--body:Nu,system-ui,sans-serif}
+:root[data-phase="dawn"]{color-scheme:light;--bg:#fff0e4;--surface:#fffaf4;--sunk:#ffdcc4;--ink:#4a2a22;--line:#a4634a;--sh:#f0c4a6;--accent:#a8462a;--on:#fff8f2}
+:root[data-phase="day"]{color-scheme:light;--bg:#fbf5e3;--surface:#fffdf4;--sunk:#dcebc4;--ink:#46382c;--line:#7a624a;--sh:#d9c8a4;--accent:#356b4d;--on:#fffdf4}
+:root[data-phase="dusk"]{color-scheme:dark;--bg:#252a52;--surface:#323866;--sunk:#4a5290;--ink:#f1efff;--line:#9a9fe0;--sh:#171a38;--accent:#a9c4ff;--on:#1c2046}
+:root[data-phase="night"]{color-scheme:dark;--bg:#141a33;--surface:#202845;--sunk:#384267;--ink:#f4eed8;--line:#8f86b8;--sh:#0b0f22;--accent:#f2c65a;--on:#1c1a2e}
+:root[data-phase]{--muted:var(--ink);--edge:var(--line);--inv:var(--accent);--inv-ink:var(--on);--inv-muted:var(--on);--wash:none}
+
+*{font-variant-ligatures:none}
+body{overflow-x:clip}
+h1,h2,h3,button,.btn,nav a span,.pct,.big{font-family:var(--display);font-weight:600}
+.fold-q{font-family:var(--body)}
+
+/* rounded cards with a flat "game" shadow */
+.card,.card.outline{background:var(--surface);border:3px solid var(--line);border-radius:20px;box-shadow:0 4px 0 var(--sh)}
+.card.inv{background:var(--sunk);color:var(--ink);border-color:var(--line)}
+.card.inv .muted,.card.inv .label,.card.inv .arrow{color:var(--ink)}
+.card.inv .arrow{border-color:var(--line)}
+.card.inv button,.card.inv .btn{color:var(--ink);border-color:var(--line);background:var(--surface)}
+.card.notch{clip-path:none}
+.stat{border:3px solid var(--line)}
+.arrow{width:3rem;height:3rem;border:3px solid var(--line)}
+
+/* controls: at least 48px tall */
+button,.btn{min-height:3rem;border:3px solid var(--line);background:var(--surface);box-shadow:0 3px 0 var(--sh)}
+.primary,.primary:hover,.card.inv .primary,button[aria-pressed="true"],.card.inv button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+input[type=text],textarea,select{border:3px solid var(--line);border-radius:16px;min-height:3rem}
+.stage textarea{border-radius:20px}
+.qlist button,.coach .skip,.days button{box-shadow:none}
+.qlist button,.coach .skip{border:0}
+.fold-s{border-radius:16px}
+.fold-q,.card.inv .fold-q{border:0;border-bottom:2px solid var(--sh);border-radius:0;box-shadow:none;background:transparent}
+.fold-open{border-radius:16px}
+.coach{border:3px solid var(--line)}
+.coach .skip{background:transparent}
+.hole{border-radius:20px}
+
+/* header and navigation */
+header{justify-content:flex-end;margin-bottom:var(--s4)}
+.brand{display:none}
+header .status{background:var(--surface);color:var(--ink);padding:4px 8px;border-radius:8px}
+header .status.bad{color:var(--ink);border:3px solid var(--accent)}
+.tools a,.tools .help{width:3rem;height:3rem;padding:0}
+.tools svg{width:24px;height:24px}
+nav{border-top:3px solid var(--line)}
+nav a,nav a[aria-current]{color:var(--ink);border-radius:16px}
+nav a[aria-current]{background:var(--sunk)}
+nav a svg{width:24px;height:24px}
+@media(min-width:56.5rem){
+  header{justify-content:space-between}
+  nav{border:3px solid var(--line);border-radius:999px;margin:0 auto}
+  nav a,nav a[aria-current]{border-radius:999px}
+}
+
+/* scenery: full width of the window */
+.scene{position:relative;width:100vw;margin-left:calc(50% - 50vw);line-height:0}
+.scene>svg{display:block;width:100%;height:var(--h)}
+.orb{position:absolute}
+.scene.home{--h:192px}
+.scene.home .orb{left:24px;top:18px}
+.scene.home .orb.set{left:auto;right:18%;top:auto;bottom:76px}
+.scene.foot{--h:150px}
+.scene.foot .orb{right:36px;top:14px}
+@media(min-width:56.5rem){.scene.home{--h:260px}.scene.home .orb{left:8%;top:112px}.scene.home .orb.set{right:14%;bottom:100px}}
+@media(max-height:500px){.scene.home{--h:132px}.scene.foot{--h:96px}.scene.home .orb{top:8px}}
+
+/* dashboard */
+body[data-view="home"] .wrap{padding-top:0}
+body[data-view="home"] header{position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;right:16px;margin:0;z-index:2}
+body[data-view="home"] .toast{z-index:9}
+.village{max-width:52rem;margin:var(--s4) auto 0;display:flex;flex-direction:column;gap:var(--s4)}
+.village .title{margin:0}
+.leaves{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.leaves svg{display:block;width:100%;max-width:20px;height:auto;margin:0 auto}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tiles a{flex-direction:row;align-items:center;padding:12px 10px;gap:8px;text-decoration:none}
+.tiles h3{font-size:1rem;white-space:nowrap}
+.tiles a>span:last-child{min-width:0}
+.tiles .small{display:block}
+.chip{width:52px;height:52px;flex:none;border-radius:16px;background:var(--sunk);display:grid;place-items:center}
+.chip svg{width:48px;height:48px}
+@media(max-width:24.3rem){.tiles a{flex-direction:column;text-align:center;gap:6px}}
+@media(min-width:37.5rem){.leaves{grid-template-columns:repeat(24,minmax(0,1fr))}}
+@media(min-width:56.5rem){.tiles{grid-template-columns:repeat(4,1fr)}.tiles a{flex-direction:column;text-align:center}}
+
+/* question and finish screens: scenery sits at the bottom */
+body[data-view="review"] main,body[data-view="done"] main{display:flex;flex-direction:column;min-height:calc(100vh - 10rem);min-height:calc(100dvh - 10rem)}
+body[data-view="review"] main>.scene,body[data-view="done"] main>.scene{margin-top:auto;padding-top:var(--s5);margin-bottom:-2.5rem}
+.review{width:100%}
+@media(min-width:56.5rem){body[data-view="review"] main>.scene,body[data-view="done"] main>.scene{margin-bottom:-4rem}}
+.stage h1{display:flex;gap:12px;align-items:center}
+.stage h1 svg{flex:none}
+
+/* very narrow phones: keep "Check-ins" on one line */
+nav a span{white-space:nowrap}
+@media(max-width:22rem){nav a{font-size:.6875rem}}
+/* leave room for the scenery under the question list on computers */
+@media(min-width:56.5rem){body[data-view="review"] .qlist{max-height:calc(100vh - 17rem)}}
